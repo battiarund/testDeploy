@@ -2,3 +2,4 @@
 backend/.env
 backend/node_modules/
 proxy/certs/
+proxy/nginx-copy.conf

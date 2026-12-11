@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+host="${1:-$(hostname -f)}"
+mkdir -p proxy/certs
+
+openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
+  -keyout ./proxy/certs/selfsigned.key \
+  -out ./proxy/certs/selfsigned.crt \
+  -subj "/CN=${host}" \
+  -addext "subjectAltName=DNS:${host},DNS:$(hostname)"
+
+chmod 600 proxy/certs/selfsigned.key
+chmod 644 proxy/certs/selfsigned.crt

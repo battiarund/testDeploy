@@ -1,0 +1,11 @@
+{
+  "name": "int504-mock-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.26.6"
+  }
+}

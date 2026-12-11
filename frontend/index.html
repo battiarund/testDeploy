@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>INT504 Mock Deployment</title>
+    <style>
+      body {
+        max-width: 1080px;
+        margin: 4rem auto;
+        padding: 0 1.25rem;
+        color: #172033;
+        font: 1.1rem/1.6 system-ui, sans-serif;
+      }
+      main {
+        padding: 2rem;
+        border: 1px solid #d5deeb;
+        border-radius: 12px;
+        background: #f7f9fc;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        min-width: 760px;
+        border-collapse: collapse;
+        background: #fff;
+      }
+      th,
+      td {
+        padding: 0.7rem;
+        border: 1px solid #d5deeb;
+        text-align: left;
+      }
+      th {
+        background: #e8edf5;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Mock deployment ทำงานแล้ว</h1>
+      <p>ถ้าเห็นหน้านี้ แสดงว่า Nginx ส่งคำขอไปยัง frontend ได้แล้ว</p>
+      <p>สถานะ backend: <strong id="api-status">กำลังตรวจสอบ...</strong></p>
+      <section aria-labelledby="schedule-heading">
+        <h2 id="schedule-heading">ตารางเรียนจำลอง</h2>
+        <p id="schedule-message" role="status">กำลังโหลดตารางเรียน...</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Sec</th>
+                <th scope="col">วิชา</th>
+                <th scope="col">วัน</th>
+                <th scope="col">เวลา</th>
+                <th scope="col">ชั้น/ห้อง</th>
+                <th scope="col">ชื่ออาจารย์</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script>
+      fetch("/api/status")
+        .then((response) => {
+          if (!response.ok) throw new Error("Backend returned an error");
+          return response.json();
+        })
+        .then((result) => {
+          document.getElementById("api-status").textContent = result.status;
+        })
+        .catch(() => {
+          document.getElementById("api-status").textContent = "ยังเชื่อมต่อไม่ได้";
+        });
+
+      async function loadSchedule() {
+        const message = document.getElementById("schedule-message");
+        const tableBody = document.getElementById("schedule-body");
+
+        try {
+          const response = await fetch("/api/schedule");
+          if (!response.ok) throw new Error("Backend returned an error");
+
+          const result = await response.json();
+          if (!Array.isArray(result.courses)) {
+            throw new Error("Unexpected schedule response");
+          }
+
+          tableBody.replaceChildren();
+          for (const course of result.courses) {
+            const row = document.createElement("tr");
+            const values = [
+              course.section,
+              `${course.course_code} - ${course.course_name}`,
+              course.class_day,
+              `${course.start_time.slice(0, 5)} - ${course.end_time.slice(0, 5)}`,
+              course.classroom,
+              course.instructor,
+            ];
+
+            for (const value of values) {
+              const cell = document.createElement("td");
+              cell.textContent = value;
+              row.appendChild(cell);
+            }
+            tableBody.appendChild(row);
+          }
+
+          message.textContent = result.courses.length
+            ? `แสดงตารางเรียน ${result.courses.length} วิชา`
+            : "ไม่พบข้อมูลตารางเรียน";
+        } catch (error) {
+          console.error("Failed to load class schedule:", error);
+          message.textContent = "โหลดตารางเรียนไม่สำเร็จ";
+        }
+      }
+
+      loadSchedule();
+    </script>
+  </body>
+</html>

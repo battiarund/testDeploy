@@ -1,0 +1,56 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-Int504Lab_2026}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE:-int504_lab}"
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mock-db-data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./db/03-class-schedule.sql:/docker-entrypoint-initdb.d/03-class-schedule.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping --host=localhost --user=root --password=\"$${MYSQL_ROOT_PASSWORD}\" --silent",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      PORT: "3000"
+      TEAM: "${TEAM:-ip26-pulse}"
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:-Int504Lab_2026}"
+      DB_NAME: "${MYSQL_DATABASE:-int504_lab}"
+    ports:
+      - "3001:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+
+  proxy:
+    build: ./proxy
+    environment:
+      CERT_HOST: "${CERT_HOST:-ip26-pulse}"
+    ports:
+      - "8080:80"
+      - "8443:443"
+    # volumes:
+    #   - ./proxy/certs:/etc/nginx/certs:ro
+    depends_on:
+      - backend
+      - frontend
+
+volumes:
+  mock-db-data:
